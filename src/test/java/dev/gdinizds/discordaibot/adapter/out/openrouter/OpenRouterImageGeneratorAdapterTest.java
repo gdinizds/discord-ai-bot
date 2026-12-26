@@ -66,7 +66,7 @@ class OpenRouterImageGeneratorAdapterTest {
         var properties = new AiBotProperties(null, null, null, null, null, null,
                 new AiBotProperties.OpenRouter("sk-or-test-key", wireMock.getHttpBaseUrl(), "google/gemini-3.5-flash-lite", null,
                         "google/gemini-embedding-001", 768, 1.0, 1024, 5, true, true, "openai/gpt-6.1-sol", true,
-                        "bytedance-seed/seedream-5-0-flash", Duration.ofSeconds(10), Duration.ofSeconds(10), Duration.ofSeconds(5)),
+                        "bytedance-seed/seedream-5-0-flash", Duration.ofSeconds(10), Duration.ofSeconds(10), Duration.ofSeconds(5), null),
                 null, null, null, null, null, null, null, null, null);
 
         var adapter = new OpenRouterImageGeneratorAdapter(RestClient.builder(), JsonMapper.builder().build(), resilience, properties);
@@ -87,7 +87,7 @@ class OpenRouterImageGeneratorAdapterTest {
         var properties = new AiBotProperties(null, null, null, null, null, null,
                 new AiBotProperties.OpenRouter("", wireMock.getHttpBaseUrl(), "google/gemini-3.5-flash-lite", null,
                         "google/gemini-embedding-001", 768, 1.0, 1024, 5, true, true, "openai/gpt-6.1-sol", true,
-                        "bytedance-seed/seedream-5-0-flash", Duration.ofSeconds(10), Duration.ofSeconds(10), Duration.ofSeconds(5)),
+                        "bytedance-seed/seedream-5-0-flash", Duration.ofSeconds(10), Duration.ofSeconds(10), Duration.ofSeconds(5), null),
                 null, null, null, null, null, null, null, null, null);
 
         var adapter = new OpenRouterImageGeneratorAdapter(RestClient.builder(), JsonMapper.builder().build(), resilience, properties);

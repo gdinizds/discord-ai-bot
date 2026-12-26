@@ -72,7 +72,7 @@ public record AiBotProperties(
             @DefaultValue("768") @Positive int embeddingDimensions,
             @DefaultValue("1.0") double temperature,
             @DefaultValue("2048") @Positive int maxOutputTokens,
-            @DefaultValue("10") @Positive int maxSequentialToolInvocations,
+            @DefaultValue("20") @Positive int maxSequentialToolInvocations,
             @DefaultValue("true") boolean webFetchEnabled,
             @DefaultValue("true") boolean advisorEnabled,
             @DefaultValue("openai/gpt-6.1-sol") String advisorModel,
@@ -80,7 +80,15 @@ public record AiBotProperties(
             @DefaultValue("bytedance-seed/seedream-5-0-flash") String imageModel,
             @DefaultValue("60s") Duration imageGenerateTimeout,
             @DefaultValue("330s") Duration chatTimeout,
-            @DefaultValue("5s") Duration embeddingTimeout) {
+            @DefaultValue("5s") Duration embeddingTimeout,
+            @DefaultValue WebSearch webSearch) {
+
+        /** Web search run by OpenRouter; when disabled, web_search goes through SearXNG. */
+        public record WebSearch(
+                @DefaultValue("true") boolean enabled,
+                @DefaultValue("exa") @NotBlank String engine,
+                @DefaultValue("5") @Positive int maxResults,
+                @DefaultValue("5") @Positive int maxUses) {}
 
         public String requireApiKey() {
             if (apiKey == null || apiKey.isBlank()) {

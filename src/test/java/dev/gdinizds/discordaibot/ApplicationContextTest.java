@@ -59,6 +59,9 @@ class ApplicationContextTest {
         assertThat(properties.images().keyPrefix()).isEqualTo("ai-bot");
         assertThat(properties.tts().enabled()).isTrue();
         assertThat(properties.tts().model()).isEqualTo("fish-audio/drama-3");
+        assertThat(properties.openrouter().maxSequentialToolInvocations()).isEqualTo(20);
+        assertThat(properties.openrouter().webSearch())
+                .isEqualTo(new AiBotProperties.OpenRouter.WebSearch(true, "exa", 5, 5));
         assertThat(properties.tts().voice()).isEqualTo("5661bf8cb97740fcb10d2f756abf7779");
         assertThat(properties.tts().timeout()).isEqualTo(Duration.ofSeconds(25));
         assertThat(properties.tts().maxChars()).isEqualTo(1200);

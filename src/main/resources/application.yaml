@@ -112,7 +112,12 @@ ai-bot:
     embedding-dimensions: 768
     temperature: ${OPENROUTER_TEMPERATURE:1.0}
     max-output-tokens: 1536
-    max-sequential-tool-invocations: 10
+    max-sequential-tool-invocations: 20
+    web-search:
+      enabled: ${OPENROUTER_WEB_SEARCH_ENABLED:true}
+      engine: ${OPENROUTER_WEB_SEARCH_ENGINE:exa}
+      max-results: 5
+      max-uses: 5
     web-fetch-enabled: ${OPENROUTER_WEB_FETCH_ENABLED:false}
     advisor-enabled: ${OPENROUTER_ADVISOR_ENABLED:false}
     advisor-model: ${OPENROUTER_ADVISOR_MODEL:openai/gpt-6.1-sol}
