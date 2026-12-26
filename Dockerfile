@@ -4,7 +4,8 @@ ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 
 # Keep the Oracle Linux native-image toolchain's OS packages current at build time.
-RUN microdnf -y --nobest upgrade && microdnf clean all
+# glibc-static comes from CodeReady; with that repo off, it holds the whole glibc family back.
+RUN microdnf -y --nobest --enablerepo=ol10_codeready_builder upgrade && microdnf clean all
 
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle/
