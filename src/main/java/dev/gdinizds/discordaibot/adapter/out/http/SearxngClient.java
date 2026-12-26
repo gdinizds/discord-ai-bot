@@ -43,7 +43,7 @@ public class SearxngClient implements WebSearchPort, ImageSearchPort {
                 .body(String.class));
 
         List<SearchHit> hits = new ArrayList<>();
-        for (JsonNode result : objectMapper.readTree(body).path("results")) {
+        for (JsonNode result : results(body)) {
             if (hits.size() >= limit) break;
             String url = result.path("url").asString("");
             if (url.isBlank()) continue;
@@ -66,7 +66,7 @@ public class SearxngClient implements WebSearchPort, ImageSearchPort {
 
         List<ImageHit> hits = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
-        for (JsonNode result : objectMapper.readTree(body).path("results")) {
+        for (JsonNode result : results(body)) {
             if (hits.size() >= limit) break;
             String imageUrl = result.path("img_src").asString("").strip();
             if (!imageUrl.startsWith("http://") && !imageUrl.startsWith("https://")) continue;
@@ -81,5 +81,16 @@ public class SearxngClient implements WebSearchPort, ImageSearchPort {
                     result.path("resolution").asString("")));
         }
         return hits;
+    }
+
+    /** No results because the engines are blocked is an outage, not an empty search. */
+    private JsonNode results(String body) {
+        JsonNode root = objectMapper.readTree(body);
+        JsonNode results = root.path("results");
+        JsonNode unresponsive = root.path("unresponsive_engines");
+        if (results.isEmpty() && !unresponsive.isEmpty()) {
+            throw new IllegalStateException("SearXNG engines unavailable: " + unresponsive);
+        }
+        return results;
     }
 }

@@ -19,6 +19,7 @@ import dev.gdinizds.discordaibot.domain.model.SearchHit;
 import dev.gdinizds.discordaibot.domain.model.TriggerType;
 import dev.gdinizds.discordaibot.domain.model.UserMemory;
 import dev.gdinizds.discordaibot.support.ScriptedChatModel;
+import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.ImageContent;
@@ -27,6 +28,7 @@ import dev.langchain4j.data.message.TextContent;
 import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.exception.RateLimitException;
+import dev.langchain4j.model.chat.request.ToolChoice;
 import io.github.resilience4j.bulkhead.BulkheadRegistry;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.retry.RetryConfig;
@@ -162,7 +164,38 @@ class OpenRouterLlmAdapterTest {
         assertThat(adapter().answer(prompt("oi", List.of())).text()).isEqualTo("depois do retry");
     }
 
+    @Test
+    void answersWithoutToolsWhenTheToolLimitIsReached() {
+        for (int i = 0; i < 5; i++) model.thenCallTool("calculator", "{\"expression\":\"1+1\"}");
+        model.thenAnswer("Com o que achei: 2.");
+
+        AiAnswer answer = adapter().answer(prompt("quanto é?", List.of()));
+
+        assertThat(answer.text()).isEqualTo("Com o que achei: 2.");
+        assertThat(answer.fallback()).isFalse();
+        assertThat(model.requests()).hasSize(6);
+        assertThat(model.requests().get(4).toolChoice()).isNotEqualTo(ToolChoice.NONE);
+        var last = model.requests().getLast();
+        assertThat(last.toolChoice()).isEqualTo(ToolChoice.NONE);
+        assertThat(last.messages().getLast()).isInstanceOfSatisfying(UserMessage.class,
+                user -> assertThat(user.singleText()).isEqualTo(FinalAnswerChatModel.INSTRUCTION));
+    }
+
+    @Test
+    void searxngToolIsNotOfferedWhenOpenRouterSearches() {
+        model.thenAnswer("oi");
+
+        adapter(true).answer(prompt("oi", List.of()));
+
+        assertThat(model.requests().getFirst().toolSpecifications()).extracting(ToolSpecification::name)
+                .contains("calculator", "image_search").doesNotContain("web_search");
+    }
+
     private OpenRouterLlmAdapter adapter() {
+        return adapter(false);
+    }
+
+    private OpenRouterLlmAdapter adapter(boolean serverWebSearch) {
         var resilience = new Resilience(CircuitBreakerRegistry.ofDefaults(), retries,
                 TimeLimiterRegistry.ofDefaults(), BulkheadRegistry.ofDefaults(), executor);
         var support = new ToolSupport(MetricsPort.NOOP, executor, 4000);
@@ -170,7 +203,8 @@ class OpenRouterLlmAdapterTest {
                 new AiBotProperties.OpenRouter("", "https://openrouter.ai/api/v1", "google/gemini-3.5-flash-lite", null,
                         "google/gemini-embedding-001", 768, 0.7, 2048, 5, true, true, "openai/gpt-6.1-sol", true,
                         "bytedance-seed/seedream-5-0-flash", Duration.ofSeconds(60),
-                        Duration.ofSeconds(75), Duration.ofSeconds(5)),
+                        Duration.ofSeconds(75), Duration.ofSeconds(5),
+                        new AiBotProperties.OpenRouter.WebSearch(serverWebSearch, "exa", 5, 5)),
                 new AiBotProperties.Tools("http://searxng", "http://geo", "http://forecast", "http://{lang}.wiki",
                         "ua", 4000, Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(1),
                         Duration.ofSeconds(1), 12000, 2_097_152, "http://awesome", Duration.ofSeconds(1),

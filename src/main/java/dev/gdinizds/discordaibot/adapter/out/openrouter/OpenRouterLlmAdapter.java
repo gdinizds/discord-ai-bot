@@ -24,6 +24,9 @@ import java.util.Objects;
 
 public class OpenRouterLlmAdapter implements LlmPort {
 
+    /** Room for the current turn, so many tool rounds do not push the question out of the window. */
+    private static final int TURN_MESSAGES = 200;
+
     private final AssistantFactory assistants;
     private final String model;
 
@@ -38,7 +41,7 @@ public class OpenRouterLlmAdapter implements LlmPort {
 
     @Override
     public AiAnswer answer(LlmPrompt prompt) {
-        var memory = MessageWindowChatMemory.withMaxMessages(prompt.history().size() + 64);
+        var memory = MessageWindowChatMemory.withMaxMessages(prompt.history().size() + TURN_MESSAGES);
         memory.add(SystemMessage.from(prompt.systemPrompt()));
         for (ChatTurn turn : prompt.history()) {
             memory.add(switch (turn.role()) {

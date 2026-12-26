@@ -51,6 +51,7 @@ public class AssistantFactory {
     private final AiBotProperties.Tools tools;
     private final AiBotProperties.Images images;
     private final int maxSequentialToolInvocations;
+    private final boolean serverWebSearch;
     private final AssistantTools extras;
 
     public AssistantFactory(ChatModel chatModel, WebSearchPort webSearch, WeatherPort weather,
@@ -77,6 +78,7 @@ public class AssistantFactory {
         this.tools = properties.tools();
         this.images = properties.images();
         this.maxSequentialToolInvocations = properties.openrouter().maxSequentialToolInvocations();
+        this.serverWebSearch = properties.openrouter().webSearch().enabled();
     }
 
     private AssistantFactory(AssistantFactory base, ChatModel chatModel) {
@@ -91,6 +93,7 @@ public class AssistantFactory {
         this.tools = base.tools;
         this.images = base.images;
         this.maxSequentialToolInvocations = base.maxSequentialToolInvocations;
+        this.serverWebSearch = base.serverWebSearch;
         this.extras = base.extras;
     }
 
@@ -103,13 +106,15 @@ public class AssistantFactory {
         var imageTool = new ImageSearchTool(imageSearch, imageStore, toolSupport, images.searchTimeout(),
                 key.guildId(), correlationId, images.maxPerAnswer(), () -> !generatedImages.isEmpty());
         List<Object> sessionTools = new ArrayList<>(List.of(
-                new WebSearchTool(webSearch, toolSupport, tools.searxngTimeout()),
                 new WeatherTool(weather, toolSupport, tools.openMeteoTimeout()),
                 new WikipediaTool(encyclopedia, toolSupport, tools.wikipediaTimeout()),
                 new SaveMemoryTool(memories, toolSupport, tools.saveMemoryTimeout(),
                         key.guildId(), key.userId(), correlationId),
                 imageTool,
                 new CalculatorTool(toolSupport, tools.calculatorTimeout())));
+        if (!serverWebSearch) {
+            sessionTools.add(new WebSearchTool(webSearch, toolSupport, tools.searxngTimeout()));
+        }
         if (extras.pages() != null) {
             sessionTools.add(new ReadUrlTool(extras.pages(), toolSupport, tools.readUrlTimeout(), tools.readUrlMaxChars()));
         }
@@ -133,10 +138,11 @@ public class AssistantFactory {
                     generatedImages::add));
         }
         Assistant assistant = AiServices.builder(Assistant.class)
-                .chatModel(chatModel)
+                .chatModel(new FinalAnswerChatModel(chatModel, maxSequentialToolInvocations))
                 .chatMemory(memory)
                 .tools(sessionTools)
-                .maxSequentialToolsInvocations(maxSequentialToolInvocations)
+                // One more than the limit: the extra call is the final answer without tools.
+                .maxToolCallingRoundTrips(maxSequentialToolInvocations + 1)
                 .build();
         return new Session(assistant, () -> {
             List<OutboundImage> combined = new ArrayList<>(imageTool.attached());

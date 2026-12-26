@@ -200,7 +200,7 @@ O assistente possui 10 ferramentas de alta precisão invocadas sob demanda duran
 
 | Ferramenta | Descrição | Mecanismo | Resiliência & Segurança |
 |---|---|---|---|
-| `web_search` | Busca na web por fatos recentes, notícias e documentação atualizada. | Instância privada SearXNG | CircuitBreaker (30s) + TimeLimiter (5s) |
+| `web_search` | Busca na web por fatos recentes, notícias e documentação atualizada. | OpenRouter `openrouter:web_search` (Exa); SearXNG se `OPENROUTER_WEB_SEARCH_ENABLED=false` | Máx. 5 buscas por chamada ao modelo |
 | `image_search` | Busca imagens na web, faz download concorrente e armazena para envio. | SearXNG + `SafeImageDownloader` + S3 | Anti-SSRF, máx 4 imagens, 8 MiB |
 | `read_url` | Lê e resume o conteúdo textual de links web fornecidos pelo usuário. | `SafePageReader` + Jsoup + parser raw | Anti-SSRF completo, máx. 5 redirects, portas 80/443 |
 | `channel_context` | Recupera mensagens recentes trocadas no canal para contexto imediato. | `JdbcChannelLog` (`ai_bot.channel_messages`) | Tabela particionada com retenção automática |
@@ -330,7 +330,9 @@ O serviço é compilado com **GraalVM Native Image (Oracle GFTC)**, gerando um b
 | `GEMINI_FALLBACK_CHAT_MODEL` | `gemini-3.5-flash` | Modelo secundário para failover automático em caso de indisponibilidade. |
 | `GEMINI_TEMPERATURE` | `1.0` | Temperatura de amostragem do modelo Gemini. |
 | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | `redpanda...:9093` | Endereço dos brokers Kafka / Redpanda. |
-| `SEARXNG_URL` | `http://searxng...:8080` | Endpoint da instância privada do SearXNG. |
+| `SEARXNG_URL` | `http://searxng...:8080` | Endpoint da instância privada do SearXNG (imagens e busca alternativa). |
+| `OPENROUTER_WEB_SEARCH_ENABLED` | `true` | Usa a busca web do OpenRouter (cobrada por busca). `false` volta ao SearXNG. |
+| `OPENROUTER_WEB_SEARCH_ENGINE` | `exa` | Motor da busca web do OpenRouter. |
 | `GARAGE_ENDPOINT` | `http://garage...:3900` | Endpoint compatível com S3 (Garage Storage) para upload/download de mídias. |
 | `GARAGE_BUCKET` | `discord-gateway-attachments` | Bucket S3 para armazenar anexos e imagens processadas. |
 | `GARAGE_ACCESS_KEY` / `GARAGE_SECRET_KEY` | - | Credenciais de acesso ao storage S3. |

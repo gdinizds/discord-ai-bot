@@ -1,5 +1,7 @@
 package dev.gdinizds.discordaibot.config;
 
+import dev.gdinizds.discordaibot.adapter.out.openrouter.ServerToolsHttpClientBuilder;
+import dev.langchain4j.http.client.HttpClientBuilderLoader;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
@@ -47,6 +49,16 @@ public class OpenRouterConfig {
                 .customHeaders(OPENROUTER_HEADERS)
                 .maxRetries(0);
         List<Map<String, Object>> serverTools = new ArrayList<>();
+        var search = openrouter.webSearch();
+        if (search.enabled()) {
+            serverTools.add(Map.of(
+                    "type", "openrouter:web_search",
+                    "parameters", Map.of(
+                            "engine", search.engine(),
+                            "max_results", search.maxResults(),
+                            "max_uses", search.maxUses())
+            ));
+        }
         if (openrouter.webFetchEnabled()) {
             serverTools.add(Map.of("type", "openrouter:web_fetch"));
         }
@@ -57,7 +69,8 @@ public class OpenRouterConfig {
             ));
         }
         if (!serverTools.isEmpty()) {
-            builder.customParameters(Map.of("tools", serverTools));
+            builder.httpClientBuilder(new ServerToolsHttpClientBuilder(
+                    HttpClientBuilderLoader.loadHttpClientBuilder(), serverTools));
         }
         return builder.build();
     }
