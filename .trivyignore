@@ -1,2 +1,4 @@
 # Build-stage toolchain dependency in Oracle GraalVM 25 (svm-wasm-guava.jar), not in runtime image
 CVE-2026-102554
+# libc6 (Debian 13), no fix available: only affects CP1255/CP1258; the bot runs with C.UTF-8
+CVE-2026-146838 exp:2027-01-31
